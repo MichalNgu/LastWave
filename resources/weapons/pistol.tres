@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+display_name = "Pistol"
+damage = 30.0
+fire_rate = 4.5
+auto = false
+magazine_size = 12
+reserve_ammo = 120
+reload_time = 1.0
+bullet_speed = 1000.0
+pellets = 1
+spread_degrees = 2.0
+knockback = 45.0
+price = 0

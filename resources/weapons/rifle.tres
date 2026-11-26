@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+display_name = "Assault Rifle"
+damage = 48.0
+fire_rate = 6.0
+auto = true
+magazine_size = 25
+reserve_ammo = 150
+reload_time = 1.7
+bullet_speed = 1250.0
+pellets = 1
+spread_degrees = 1.8
+knockback = 70.0
+price = 1500

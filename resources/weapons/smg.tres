@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Weapon" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+display_name = "SMG"
+damage = 18.0
+fire_rate = 11.0
+auto = true
+magazine_size = 30
+reserve_ammo = 240
+reload_time = 1.4
+bullet_speed = 1050.0
+pellets = 1
+spread_degrees = 4.5
+knockback = 30.0
+price = 1000
