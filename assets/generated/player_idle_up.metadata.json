@@ -1,0 +1,46 @@
+{
+	"animation_name": "standing_still_seen_from_behind",
+	"animation_style": "",
+	"animation_type": "standing still, seen from behind",
+	"columns": 4,
+	"directions": [],
+	"frame_count": 4,
+	"frame_height": 256,
+	"frame_paths": [],
+	"frame_regions": [
+		{
+			"h": 256,
+			"w": 237,
+			"x": 0,
+			"y": 0
+		},
+		{
+			"h": 256,
+			"w": 237,
+			"x": 237,
+			"y": 0
+		},
+		{
+			"h": 256,
+			"w": 237,
+			"x": 474,
+			"y": 0
+		},
+		{
+			"h": 256,
+			"w": 237,
+			"x": 711,
+			"y": 0
+		}
+	],
+	"frame_width": 237,
+	"name": "player_idle_up",
+	"prompt": "standing still, seen from behind",
+	"rows": 1,
+	"source_image": "res://assets/generated/player_walk_base.png",
+	"source_tool": "animate_sprite",
+	"spritesheet_height": 256,
+	"spritesheet_path": "res://assets/generated/player_idle_up.png",
+	"spritesheet_width": 948,
+	"type": "animation"
+}
