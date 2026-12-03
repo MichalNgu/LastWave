@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ZombieType" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/zombie_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/generated/zombie_shambler_walk.png" id="2_atlas"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Shambler"
+max_health = 46.0
+speed = 62.0
+damage = 8.0
+reward = 10
+points = 50
+attack_range = 34.0
+attack_cooldown = 1.1
+body_radius = 15.0
+hurt_radius = 18.0
+hurt_height = 104.0
+hurt_horizontal = false
+sprite_scale = 0.5134
+walk_atlas = ExtResource("2_atlas")
+walk_frames = 6
+walk_fps = 5.0
+min_wave = 1
+spawn_weight = 6.0

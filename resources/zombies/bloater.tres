@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ZombieType" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/zombie_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/generated/zombie_bloater_walk.png" id="2_atlas"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Bloater"
+max_health = 90.0
+speed = 46.0
+damage = 14.0
+reward = 18
+points = 90
+attack_range = 38.0
+attack_cooldown = 1.4
+body_radius = 19.0
+hurt_radius = 22.0
+hurt_height = 96.0
+hurt_horizontal = false
+sprite_scale = 0.4732
+walk_atlas = ExtResource("2_atlas")
+walk_frames = 6
+walk_fps = 3.5
+min_wave = 2
+spawn_weight = 2.5

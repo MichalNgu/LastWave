@@ -1,20 +1,22 @@
 class_name Zombie
 extends CharacterBody2D
 ## Basic zombie: chases the player, deals contact damage on a cooldown.
-## All stats are injected via setup() so new zombie types are just new values.
+## Stats and looks come from a ZombieType resource, so a new zombie kind is
+## just a new .tres file plus the walk atlas it points at.
 
 signal died(zombie: Zombie)
 
-@export var max_health: float = 50.0
-@export var speed: float = 65.0
-@export var damage: float = 10.0
-@export var reward: int = 10
-@export var points: int = 50
-@export var attack_range: float = 34.0
-@export var attack_cooldown: float = 1.1
-
-var health: float = 50.0
+var type: ZombieType = null
+var max_health: float = 46.0
+var speed: float = 62.0
+var damage: float = 8.0
+var reward: int = 10
+var points: int = 50
+var attack_range: float = 34.0
+var attack_cooldown: float = 1.1
 var bounds: Rect2 = Rect2(0, 0, 1280, 720)
+
+var health: float = 46.0
 
 var _target: Node2D
 var _attack_timer: float = 0.6
@@ -23,18 +25,49 @@ var _alive: bool = true
 var _knock: Vector2 = Vector2.ZERO
 var _growl_timer: float = 0.0
 
-@onready var _sprite: Sprite2D = $Sprite2D
+@onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var _shape: CollisionShape2D = $CollisionShape2D
+@onready var _hurt_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
 
 
-func setup(target: Node2D, hp: float, spd: float, dmg: float, rwd: int, pts: int, world_bounds: Rect2) -> void:
+## Stats come from the type and creep up with the wave number.
+func setup(target: Node2D, kind: ZombieType, wave: int, world_bounds: Rect2) -> void:
 	_target = target
-	max_health = hp
-	health = hp
-	speed = spd
-	damage = dmg
-	reward = rwd
-	points = pts
+	type = kind
 	bounds = world_bounds
+	if type == null:
+		return
+	var n := maxf(0.0, float(wave - 1))
+	max_health = type.max_health * (1.0 + 0.28 * n)
+	health = max_health
+	speed = minf(type.speed * (1.0 + 0.06 * n), type.speed * 1.6)
+	damage = type.damage * (1.0 + 0.15 * n)
+	reward = type.reward + int(n) * 2
+	points = type.points + int(n) * 10
+	attack_range = type.attack_range
+	attack_cooldown = type.attack_cooldown
+	if is_node_ready():
+		_apply_type()
+
+
+func _ready() -> void:
+	_apply_type()
+
+
+## Look for this kind: its walk atlas, its size and its body radius.
+func _apply_type() -> void:
+	if type == null:
+		return
+	_sprite.sprite_frames = type.build_frames()
+	_sprite.scale = Vector2.ONE * type.sprite_scale
+	_sprite.play(&"walking")
+	var shape := CircleShape2D.new()
+	shape.radius = type.body_radius
+	_shape.shape = shape
+	# The capsule is the hitbox bullets land on: it covers the drawn body, so
+	# shots connect with the sprite instead of a dot at its middle.
+	_hurt_shape.shape = type.build_hurt_shape()
+	_hurt_shape.rotation = PI * 0.5 if type.hurt_horizontal else 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -57,7 +90,8 @@ func _physics_process(delta: float) -> void:
 	var dist := to_target.length()
 	if dist > 0.5:
 		var dir := to_target / dist
-		rotation = dir.angle()
+		# Side-on art: turn by mirroring, never by rotating the body.
+		_sprite.flip_h = dir.x < 0.0
 		if dist > attack_range:
 			velocity = dir * speed
 		else:

@@ -15,6 +15,7 @@ var _spent: bool = false
 func _ready() -> void:
 	set_deferred("monitoring", true)
 	body_entered.connect(_on_body_entered)
+	area_entered.connect(_on_area_entered)
 
 
 func setup(start_pos: Vector2, dir: Vector2, dmg: float, spd: float, kb: float) -> void:
@@ -33,13 +34,24 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
+	if body is Zombie:
+		_hit(body as Zombie)
+
+
+## A zombie's body-sized hurtbox, so shots land on the drawn sprite.
+func _on_area_entered(area: Area2D) -> void:
+	var zombie := area.get_parent() as Zombie
+	if zombie != null:
+		_hit(zombie)
+
+
+func _hit(zombie: Zombie) -> void:
 	if _spent:
 		return
-	if body is Zombie:
-		_spent = true
-		(body as Zombie).take_damage(damage, direction, knockback)
-		HitEffect.spawn_burst(get_parent(), global_position, 6, Color(0.55, 0.02, 0.03))
-		queue_free()
+	_spent = true
+	zombie.take_damage(damage, direction, knockback)
+	HitEffect.spawn_burst(get_parent(), global_position, 6, Color(0.55, 0.02, 0.03))
+	queue_free()
 
 
 func _draw() -> void:

@@ -7,7 +7,10 @@ signal wave_started(wave: int, count: int)
 signal wave_cleared(wave: int)
 signal remaining_changed(remaining: int)
 
+const ZOMBIE_TYPE_DIR := "res://resources/zombies/"
+
 var zombie_scene: PackedScene
+var zombie_types: Array[ZombieType] = []
 var zombie_parent: Node2D
 var player: Player
 var bounds: Rect2 = Rect2(0, 0, 1280, 720)
@@ -25,6 +28,7 @@ var _spawn_interval: float = 0.8
 func start_wave(wave_number: int) -> void:
 	current_wave = wave_number
 	GameState.set_wave(wave_number)
+	_load_zombie_types()
 
 	_to_spawn = zombie_count(wave_number)
 	_alive = 0
@@ -72,17 +76,13 @@ func _spawn_one() -> void:
 		return
 	_to_spawn -= 1
 
-	var n := current_wave
+	var kind := _pick_type()
+	if kind == null:
+		push_warning("No zombie types loaded from " + ZOMBIE_TYPE_DIR)
+		_spawning = false
+		return
 	var z: Zombie = zombie_scene.instantiate()
-	z.setup(
-		player,
-		45.0 + (n - 1) * 18.0,
-		minf(62.0 + (n - 1) * 4.0, 135.0),
-		8.0 + (n - 1) * 1.5,
-		10 + (n - 1) * 2,
-		50 + (n - 1) * 10,
-		bounds
-	)
+	z.setup(player, kind, current_wave, bounds)
 	z.position = _random_edge_position()
 	z.died.connect(_on_zombie_died)
 	zombie_parent.add_child(z)
@@ -92,6 +92,42 @@ func _spawn_one() -> void:
 
 	if _to_spawn <= 0:
 		_spawning = false
+
+
+## Loads every zombie kind from resources/zombies once per run.
+func _load_zombie_types() -> void:
+	if not zombie_types.is_empty():
+		return
+	var dir := DirAccess.open(ZOMBIE_TYPE_DIR)
+	if dir == null:
+		push_warning("Zombie type folder missing: " + ZOMBIE_TYPE_DIR)
+		return
+	var files := dir.get_files()
+	files.sort()
+	for file in files:
+		if not file.ends_with(".tres"):
+			continue
+		var kind: ZombieType = load(ZOMBIE_TYPE_DIR + file)
+		if kind != null:
+			zombie_types.append(kind)
+
+
+## Weighted random kind among those unlocked for the current wave.
+func _pick_type() -> ZombieType:
+	var total := 0.0
+	for kind in zombie_types:
+		if kind.min_wave <= current_wave and kind.spawn_weight > 0.0:
+			total += kind.spawn_weight
+	if total <= 0.0:
+		return zombie_types[0] if not zombie_types.is_empty() else null
+	var roll := randf() * total
+	for kind in zombie_types:
+		if kind.min_wave > current_wave or kind.spawn_weight <= 0.0:
+			continue
+		roll -= kind.spawn_weight
+		if roll <= 0.0:
+			return kind
+	return zombie_types[0]
 
 
 func _random_edge_position() -> Vector2:

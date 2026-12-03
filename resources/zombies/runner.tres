@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ZombieType" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/zombie_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/generated/zombie_runner_walk.png" id="2_atlas"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Runner"
+max_health = 28.0
+speed = 108.0
+damage = 6.0
+reward = 8
+points = 40
+attack_range = 26.0
+attack_cooldown = 0.8
+body_radius = 13.0
+hurt_radius = 16.0
+hurt_height = 96.0
+hurt_horizontal = false
+sprite_scale = 0.4821
+walk_atlas = ExtResource("2_atlas")
+walk_frames = 6
+walk_fps = 9.0
+min_wave = 1
+spawn_weight = 3.0

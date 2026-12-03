@@ -1,18 +1,27 @@
 [gd_scene load_steps=4 format=3 uid="uid://bzombie0lastwave"]
 
 [ext_resource type="Script" path="res://scripts/zombie.gd" id="1_zombie"]
-[ext_resource type="Texture2D" path="res://assets/generated/zombie_walker.png" id="2_body"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_zombie"]
-radius = 14.0
+radius = 15.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurt"]
+radius = 18.0
+height = 104.0
 
 [node name="Zombie" type="CharacterBody2D"]
 collision_layer = 2
 collision_mask = 2
 script = ExtResource("1_zombie")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("2_body")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_zombie")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CapsuleShape2D_hurt")

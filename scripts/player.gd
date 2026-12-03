@@ -10,7 +10,13 @@ signal died
 
 const BULLET_SCENE := preload("res://scenes/bullet.tscn")
 const MAX_UPGRADE_LEVEL := 5
-const MUZZLE_OFFSET := 46.0
+const MUZZLE_OFFSET := 60.0
+## The art is side-on, so the body never rotates: it faces one of four ways and
+## the drawn frame's pivot sits at these offsets (mirrored when facing left).
+const SPRITE_OFFSET_RIGHT := Vector2(35.91, 18.75)
+const SPRITE_OFFSET_LEFT := Vector2(-35.91, 18.75)
+## Aim sectors, in order: 0 right, 1 down, 2 left, 3 up.
+const SECTOR_ORDER := "right/down/left/up"
 
 @export var max_health: float = 100.0
 @export var move_speed: float = 265.0
@@ -29,8 +35,10 @@ var _reloading: bool = false
 var _reload_timer: float = 0.0
 var _flash_timer: float = 0.0
 var _dead: bool = false
+var _aim_dir: Vector2 = Vector2.RIGHT
+var _sector: int = 0
 
-@onready var _sprite: Sprite2D = $Sprite2D
+@onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var _flash: Sprite2D = $MuzzleFlash
 
 var current_weapon: Weapon:
@@ -44,6 +52,7 @@ func _ready() -> void:
 	health = max_health
 	if _flash:
 		_flash.visible = false
+	_set_sector(0)
 
 
 func setup(start_weapons: Array[Weapon]) -> void:
@@ -67,7 +76,10 @@ func _process(delta: float) -> void:
 		return
 	var aim := get_global_mouse_position() - global_position
 	if aim.length_squared() > 1.0:
-		rotation = aim.angle()
+		_aim_dir = aim.normalized()
+		var sector := _aim_sector(aim)
+		if sector != _sector:
+			_set_sector(sector)
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0 and _flash:
@@ -87,10 +99,65 @@ func _physics_process(delta: float) -> void:
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = input_vec * move_speed
 	move_and_slide()
+	_update_animation(input_vec.length_squared() > 0.01)
 	position.x = clampf(position.x, bounds.position.x + 16.0, bounds.end.x - 16.0)
 	position.y = clampf(position.y, bounds.position.y + 16.0, bounds.end.y - 16.0)
 
 	_handle_input()
+
+
+## Which way the body faces from an aim vector: 0 right, 1 down, 2 left, 3 up.
+func _aim_sector(aim: Vector2) -> int:
+	if absf(aim.x) >= absf(aim.y):
+		return 0 if aim.x >= 0.0 else 2
+	return 1 if aim.y >= 0.0 else 3
+
+
+## Turn the body to the sector the mouse is in. The body itself never rotates,
+## so the side-on art stays upright whichever way the mouse points.
+func _set_sector(sector: int) -> void:
+	_sector = sector
+	var left := sector == 2
+	if _sprite != null:
+		_sprite.flip_h = left
+		_sprite.offset = SPRITE_OFFSET_LEFT if left else SPRITE_OFFSET_RIGHT
+	if _flash != null:
+		_flash.position = _muzzle_for_sector(sector)
+	_update_animation(velocity.length_squared() > 0.01)
+
+
+## Where the rifle muzzle is drawn in each view, in local pixels.
+func _muzzle_for_sector(sector: int) -> Vector2:
+	match sector:
+		1:
+			return Vector2(40.0, 10.0)
+		2:
+			return Vector2(-60.0, -10.5)
+		3:
+			return Vector2(12.0, -50.0)
+		_:
+			return Vector2(60.0, -10.5)
+
+
+func _animation_for_sector(sector: int, moving: bool) -> StringName:
+	match sector:
+		1:
+			return &"walking_down" if moving else &"idle_down"
+		3:
+			return &"walking_up" if moving else &"idle_up"
+		_:
+			return &"walking" if moving else &"idle"
+
+
+## Walk while moving, idle (falls back to a frozen walk) while standing still.
+func _update_animation(moving: bool) -> void:
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	var want := _animation_for_sector(_sector, moving)
+	if not _sprite.sprite_frames.has_animation(want):
+		want = &"walking"
+	if _sprite.animation != want:
+		_sprite.play(want)
 
 
 func _handle_input() -> void:
@@ -129,13 +196,21 @@ func _try_fire() -> void:
 		reload()
 
 
+## World position bullets leave the barrel from: the muzzle flash node sits on
+## the tip of the rifle in the sprite, so follow it while it is available.
+func _muzzle_position() -> Vector2:
+	if _flash != null:
+		return _flash.global_position
+	return global_position + _aim_dir * MUZZLE_OFFSET
+
+
 func _spawn_bullets(w: Weapon) -> void:
 	if bullet_container == null:
 		return
-	var muzzle := global_position + Vector2.from_angle(rotation) * MUZZLE_OFFSET
+	var muzzle := _muzzle_position()
 	for i in w.pellets:
 		var spread := deg_to_rad(w.spread_degrees) * randf_range(-1.0, 1.0)
-		var dir := Vector2.from_angle(rotation + spread)
+		var dir := _aim_dir.rotated(spread)
 		var b: Bullet = BULLET_SCENE.instantiate()
 		b.setup(muzzle, dir, get_damage(), w.bullet_speed, w.knockback)
 		bullet_container.add_child(b)
